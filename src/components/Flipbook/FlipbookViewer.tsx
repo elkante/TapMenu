@@ -4,7 +4,7 @@ import { FlipPageRenderer } from './FlipPageRenderer';
 import { DishModifierModal } from '../DishModifierModal';
 import { FoodItem, SelectedModifier } from '../../types';
 import { playPageTurnSound } from '../../utils/audio';
-import { normalizeSocialUrl, extractSocialHandle, openSocialInAppOrWeb } from '../../utils/socialLinks';
+import { normalizeSocialUrl, extractSocialHandle, openSocialInAppOrWeb, normalizeGoogleReviewUrl } from '../../utils/socialLinks';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -39,7 +39,8 @@ export const FlipbookViewer: React.FC = () => {
 
   const instagramUrl = ((activeRestaurant as any)?.instagramUrl || ((activeRestaurant?.design as any)?.instagramUrl) || '').trim();
   const tiktokUrl = ((activeRestaurant as any)?.tiktokUrl || ((activeRestaurant?.design as any)?.tiktokUrl) || '').trim();
-  const hasReviewLinks = Boolean(instagramUrl || tiktokUrl);
+  const googleReviewUrl = ((activeRestaurant as any)?.googleReviewUrl || ((activeRestaurant?.design as any)?.googleReviewUrl) || '').trim();
+  const hasReviewLinks = Boolean(instagramUrl || tiktokUrl || googleReviewUrl);
   const [itemQuantity, setItemQuantity] = useState(1);
   const [itemNotes, setItemNotes] = useState('');
   const [isFlipping, setIsFlipping] = useState(false);
@@ -566,6 +567,38 @@ export const FlipbookViewer: React.FC = () => {
 
             {/* Social Platform Action Buttons */}
             <div className="space-y-2.5 pt-1">
+              {/* Google Review */}
+              {googleReviewUrl && (() => {
+                const cleanGoogle = normalizeGoogleReviewUrl(googleReviewUrl);
+                if (!cleanGoogle) return null;
+
+                return (
+                  <a
+                    href={cleanGoogle}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 transition-all text-left group shadow-sm active:scale-98"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-lg shadow-sm font-black text-emerald-600">
+                        G
+                      </div>
+                      <div>
+                        <div className="font-extrabold text-sm text-white group-hover:text-amber-300 transition-colors">
+                          Review on Google
+                        </div>
+                        <div className="text-[10px] text-neutral-400">
+                          Rate us 5 stars on Google Maps
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-amber-400 group-hover:translate-x-0.5 transition-transform">
+                      →
+                    </span>
+                  </a>
+                );
+              })()}
+
               {/* Instagram */}
               {instagramUrl && (() => {
                 const cleanIg = normalizeSocialUrl(instagramUrl, 'instagram');

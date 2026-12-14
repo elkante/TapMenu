@@ -47,7 +47,7 @@ import { getDishFallbackImage } from '../Flipbook/FlipPageRenderer';
 import { NotchedBottomBar } from '../Navigation/NotchedBottomBar';
 import { playKitchenChime } from '../../utils/audio';
 import { compressImageToDataUrl } from '../../utils/supabase';
-import { extractSocialHandle, normalizeSocialUrl } from '../../utils/socialLinks';
+import { extractSocialHandle, normalizeSocialUrl, normalizeGoogleReviewUrl } from '../../utils/socialLinks';
 import { KitchenInventoryView } from './KitchenInventoryView';
 import { KitchenExpenseView } from './KitchenExpenseView';
 import { KitchenArchiveView } from './KitchenArchiveView';
@@ -2664,6 +2664,25 @@ export const RestaurantDashboard: React.FC = () => {
                       className="w-full bg-transparent text-neutral-900 font-bold focus:outline-none ml-1 text-xs"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-neutral-600 mb-1">Google Review Link (Maps / g.page)</label>
+                  <input
+                    type="text"
+                    placeholder="https://g.page/r/... or Google Place ID"
+                    value={activeRestaurant.googleReviewUrl || ''}
+                    onChange={(e) => {
+                      updateRestaurantMeta({ googleReviewUrl: e.target.value });
+                    }}
+                    onBlur={(e) => {
+                      const normalized = normalizeGoogleReviewUrl(e.target.value);
+                      if (normalized !== e.target.value) {
+                        updateRestaurantMeta({ googleReviewUrl: normalized });
+                      }
+                    }}
+                    className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-neutral-900 font-mono font-bold focus:outline-none focus:border-neutral-900 text-xs"
+                  />
                 </div>
               </div>
 

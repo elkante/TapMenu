@@ -258,7 +258,6 @@ export const FlipPageRenderer: React.FC<FlipPageRendererProps> = ({
                 }}
               >
                 <span>⭐ Leave Us a Review</span>
-                <span className="opacity-75 text-[10px] font-normal">(IG / TikTok)</span>
               </button>
             </div>
           )}

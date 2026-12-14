@@ -125,3 +125,22 @@ export function openSocialInAppOrWeb(
   window.location.href = webUrl;
   return true;
 }
+
+/**
+ * Normalizes a Google Maps / Google Review link, g.page shortlink, or Place ID.
+ */
+export function normalizeGoogleReviewUrl(raw: string | undefined | null): string {
+  const val = (raw || '').trim();
+  if (!val) return '';
+
+  if (/^https?:\/\//i.test(val)) {
+    return val;
+  }
+  if (/^(www\.)?(g\.page|maps\.app\.goo\.gl|goo\.gl|search\.google\.com|maps\.google\.com|google\.com)\//i.test(val)) {
+    return `https://${val}`;
+  }
+  if (/^ChIJ[A-Za-z0-9_-]+$/.test(val)) {
+    return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(val)}`;
+  }
+  return `https://www.google.com/search?q=${encodeURIComponent(`${val} reviews`)}`;
+}

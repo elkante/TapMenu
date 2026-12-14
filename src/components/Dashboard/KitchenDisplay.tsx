@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { playKitchenChime } from '../../utils/audio';
 import { getNetworkVerifiedDate, formatNetworkTime, formatNetworkDate } from '../../utils/networkTime';
-import { extractSocialHandle, normalizeSocialUrl } from '../../utils/socialLinks';
+import { extractSocialHandle, normalizeSocialUrl, normalizeGoogleReviewUrl } from '../../utils/socialLinks';
 
 interface Props {
   onSwitchToManager: () => void;
@@ -312,18 +312,21 @@ export const KitchenDisplay: React.FC<Props> = ({
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [igInput, setIgInput] = useState('');
   const [ttInput, setTtInput] = useState('');
+  const [googleInput, setGoogleInput] = useState('');
 
   const handleSaveReviewLinks = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanIg = normalizeSocialUrl(igInput, 'instagram');
     const cleanTt = normalizeSocialUrl(ttInput, 'tiktok');
+    const cleanGoogle = normalizeGoogleReviewUrl(googleInput);
     
     updateRestaurantMeta({
       instagramUrl: cleanIg,
       tiktokUrl: cleanTt,
+      googleReviewUrl: cleanGoogle,
     });
 
-    if (cleanIg || cleanTt) {
+    if (cleanIg || cleanTt || cleanGoogle) {
       showNotification('⭐ Social review links saved! "Leave Us a Review" button is now visible on your menu book cover.');
     } else {
       showNotification('Review links removed. "Leave Us a Review" button hidden from menu book cover.');
@@ -427,6 +430,7 @@ export const KitchenDisplay: React.FC<Props> = ({
             onClick={() => {
               setIgInput(extractSocialHandle(activeRestaurant?.instagramUrl, 'instagram'));
               setTtInput(extractSocialHandle(activeRestaurant?.tiktokUrl, 'tiktok'));
+              setGoogleInput(activeRestaurant?.googleReviewUrl || '');
               setIsReviewModalOpen(true);
             }}
             className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-neutral-800 hover:bg-neutral-750 text-amber-300 border border-neutral-700/80 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-xs"
@@ -900,6 +904,19 @@ export const KitchenDisplay: React.FC<Props> = ({
                     className="w-full bg-transparent text-white font-bold focus:outline-none ml-1 text-xs"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-neutral-300 text-[11px] mb-1">
+                  ⭐ Google Review Link (Maps / g.page)
+                </label>
+                <input
+                  type="text"
+                  placeholder="https://g.page/r/... or Place ID"
+                  value={googleInput}
+                  onChange={(e) => setGoogleInput(e.target.value)}
+                  className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-amber-500 text-xs"
+                />
               </div>
 
               <div className="flex items-center gap-2 pt-2 border-t border-neutral-800">

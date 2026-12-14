@@ -160,9 +160,10 @@ export interface RestaurantTenant {
   /** CAC Registration Certificate (Optional upload for basic/pro verification) */
   cacCertificateUrl?: string;
   cacStatus?: 'none' | 'pending' | 'verified' | 'rejected';
-  /** Social Reviews & Follow Links (Instagram, TikTok) */
+  /** Social Reviews & Follow Links (Instagram, TikTok, Google) */
   instagramUrl?: string;
   tiktokUrl?: string;
+  googleReviewUrl?: string;
 }
 
 export interface CartItem {
