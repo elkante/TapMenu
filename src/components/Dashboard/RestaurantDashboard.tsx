@@ -1168,7 +1168,7 @@ export const RestaurantDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-neutral-100 flex flex-col font-sans pb-20 md:pb-0">
       {/* Top Staff Navigation */}
       <header className="bg-neutral-900 text-white sticky top-0 z-40 border-b border-neutral-800 no-print">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-4">

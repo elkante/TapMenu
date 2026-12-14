@@ -369,7 +369,7 @@ export const KitchenDisplay: React.FC<Props> = ({
   const activeCount = pendingOrders.length + preparingOrders.length + readyOrders.length;
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-white flex flex-col font-sans select-none">
+    <div className="min-h-screen bg-neutral-950 text-white flex flex-col font-sans select-none pb-20 md:pb-0">
 
       {/* ── Top Bar ─────────────────────────────────────────────── */}
       <header className="bg-neutral-900 border-b border-neutral-800 px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2.5 shrink-0 sticky top-0 z-20 shadow-md">
