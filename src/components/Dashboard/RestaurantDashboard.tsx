@@ -2464,16 +2464,26 @@ export const RestaurantDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-600 mb-1">Custom Menu Slug</label>
-                <div className="flex items-center bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-neutral-500 font-mono font-bold">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-neutral-600">Permanent Menu Slug</label>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <Lock className="w-2.5 h-2.5" />
+                    Locked for QR stability
+                  </span>
+                </div>
+                <div className="flex items-center bg-neutral-100 border border-neutral-200 rounded-xl px-3 py-2 text-neutral-500 font-mono font-bold select-all">
                   <span>/?r=</span>
                   <input
                     type="text"
+                    readOnly
                     value={activeRestaurant.slug}
-                    onChange={(e) => updateRestaurantMeta({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '') })}
-                    className="w-full bg-transparent text-neutral-900 focus:outline-none ml-1"
+                    className="w-full bg-transparent text-neutral-700 focus:outline-none ml-1 cursor-not-allowed"
+                    title="Your menu slug is permanently locked so printed QR codes and NFC cards never stop working."
                   />
                 </div>
+                <p className="text-[10px] text-neutral-400 mt-1">
+                  Permanently locked so your printed QR codes &amp; NFC stands never change.
+                </p>
               </div>
 
               <div>

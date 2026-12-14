@@ -4,7 +4,7 @@ import { FlipPageRenderer } from './FlipPageRenderer';
 import { DishModifierModal } from '../DishModifierModal';
 import { FoodItem, SelectedModifier } from '../../types';
 import { playPageTurnSound } from '../../utils/audio';
-import { normalizeSocialUrl, extractSocialHandle } from '../../utils/socialLinks';
+import { normalizeSocialUrl, extractSocialHandle, openSocialInAppOrWeb } from '../../utils/socialLinks';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -577,6 +577,11 @@ export const FlipbookViewer: React.FC = () => {
                     href={cleanIg}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(e) => {
+                      if (openSocialInAppOrWeb(cleanIg, 'instagram')) {
+                        e.preventDefault();
+                      }
+                    }}
                     className="flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-[#833ab4]/20 via-[#fd1d1d]/20 to-[#fcb045]/20 hover:from-[#833ab4]/30 hover:via-[#fd1d1d]/30 hover:to-[#fcb045]/30 border border-[#fd1d1d]/40 transition-all text-left group shadow-sm active:scale-98"
                   >
                     <div className="flex items-center gap-3">
@@ -610,6 +615,11 @@ export const FlipbookViewer: React.FC = () => {
                     href={cleanTt}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(e) => {
+                      if (openSocialInAppOrWeb(cleanTt, 'tiktok')) {
+                        e.preventDefault();
+                      }
+                    }}
                     className="flex items-center justify-between p-3.5 rounded-2xl bg-neutral-850 hover:bg-neutral-800 border border-neutral-700/80 transition-all text-left group shadow-sm active:scale-98"
                   >
                     <div className="flex items-center gap-3">

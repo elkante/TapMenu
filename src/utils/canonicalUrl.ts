@@ -47,6 +47,9 @@ export function getAbsoluteBaseUrl(): string {
         hostname.endsWith('.local');
 
       if (!isLocalHost && origin && origin.startsWith('http')) {
+        if (hostname === 'www.tapmenu.me' || hostname === 'tapmenu.me') {
+          return DEFAULT_CANONICAL_DOMAIN;
+        }
         return origin.replace(/\/+$/, '');
       }
     } catch {}

@@ -7,6 +7,7 @@ import {
   writeNfcUrlPayload, 
   generateQrDataUrl 
 } from '../../utils/nfc';
+import { getAbsoluteTableUrl } from '../../utils/canonicalUrl';
 import { 
   Nfc, 
   QrCode, 
@@ -57,7 +58,8 @@ export const NfcQrManager: React.FC = () => {
       const map: Record<string, string> = {};
       for (const tbl of activeRestaurant.tables) {
         try {
-          map[tbl.id] = await generateQrDataUrl(tbl.urlPayload);
+          const canonicalTableUrl = getAbsoluteTableUrl(activeRestaurant.slug, tbl.tableNumber);
+          map[tbl.id] = await generateQrDataUrl(canonicalTableUrl);
         } catch (e) {
           console.warn('QR generation error', tbl.tableNumber, e);
         }
