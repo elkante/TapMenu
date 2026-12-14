@@ -285,17 +285,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (supabase) {
           (async () => {
             try {
-              const { data: rRow } = await supabase
-                .from('restaurants')
-                .select('id, slug, status')
-                .or(`id.eq.${session.restaurantId},slug.eq.${session.restaurantSlug}`)
-                .maybeSingle();
-
-              if (rRow) {
-                const remote = await fetchRestaurantBySlug(rRow.slug);
-                if (remote) {
-                  setRestaurants(prev => [remote, ...prev.filter(r => r.id !== remote.id)]);
-                  setActiveRestaurantId(remote.id);
+              const remote = session.restaurantSlug
+                ? await fetchRestaurantBySlug(session.restaurantSlug)
+                : null;
+              if (remote) {
+                setRestaurants(prev => [remote, ...prev.filter(r => r.id !== remote.id)]);
+                setActiveRestaurantId(remote.id);
+              } else if (session.restaurantId) {
+                const { data: rRow } = await supabase
+                  .from('restaurants')
+                  .select('slug')
+                  .eq('id', session.restaurantId)
+                  .maybeSingle();
+                if (rRow?.slug) {
+                  const remoteById = await fetchRestaurantBySlug(rRow.slug);
+                  if (remoteById) {
+                    setRestaurants(prev => [remoteById, ...prev.filter(r => r.id !== remoteById.id)]);
+                    setActiveRestaurantId(remoteById.id);
+                  }
                 }
               }
             } catch (err) {
@@ -400,14 +407,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       if (owned) {
         chosen = owned;
-      } else if (restaurants.length > 0) {
-        // The restaurant belonging to this session was deleted from Supabase!
-        // Clear the invalid session immediately so it doesn't fall back to another restaurant!
-        setTimeout(() => {
-          saveActiveSession(null);
-          setOwnerSessionState(null);
-        }, 0);
       }
+      // Keep ownerSession intact even if local cache hasn't hydrated yet — only explicit Log Out clears the session.
     }
     if (!chosen && !ownerSession && activeRestaurantId) {
       const found = restaurants.find(r => r.id === activeRestaurantId);

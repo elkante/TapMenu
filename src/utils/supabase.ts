@@ -109,14 +109,21 @@ export function getStoredRestaurants(): RestaurantTenant[] {
 }
 
 export function saveStoredRestaurants(restaurants: RestaurantTenant[]) {
+  const sanitized = (restaurants || []).map(r => ({
+    ...r,
+    logo: sanitizeRestaurantLogo(r.logo, '🍽️')
+  }));
   try {
-    const sanitized = (restaurants || []).map(r => ({
-      ...r,
-      logo: sanitizeRestaurantLogo(r.logo, '🍽️')
-    }));
     localStorage.setItem(KEY_RESTAURANTS, JSON.stringify(sanitized));
-  } catch (e) {
-    console.warn('Failed to save local restaurants', e);
+  } catch {
+    // If localStorage quota is exceeded by multiple cached venues, keep only the active/most recent one
+    try {
+      if (sanitized.length > 0) {
+        localStorage.setItem(KEY_RESTAURANTS, JSON.stringify([sanitized[0]]));
+      }
+    } catch (e2) {
+      console.warn('Failed to save local restaurants', e2);
+    }
   }
 }
 
@@ -358,7 +365,7 @@ function mapDbRowToRestaurant(rRow: any, itemRows: any[] = []): RestaurantTenant
     plan: isVendor ? (rRow.plan || designObj.plan || 'vendor') : (rRow.plan || designObj.plan || localMatch?.plan || 'basic'),
     tableLimit: isVendor ? undefined : ((rRow.table_limit !== undefined && rRow.table_limit !== null) ? Number(rRow.table_limit) : undefined),
     status: (rRow.status as any) || 'active',
-    ownerEmail: rRow.email || rRow.owner_email || localMatch?.ownerEmail || (rRow.owner_id ? undefined : `admin@${rRow.slug}.com`),
+    ownerEmail: rRow.email || rRow.owner_email || designObj.ownerEmail || localMatch?.ownerEmail || (rRow.owner_id ? undefined : `admin@${rRow.slug}.com`),
     serviceMode: isVendor ? 'counter_only' : 'table_service',
     packagingFeePerPack: rRow.packaging_fee !== undefined ? Number(rRow.packaging_fee) : (designObj.packagingFeePerPack ?? localMatch?.packagingFeePerPack ?? 500),
     deliveryFee: rRow.delivery_fee !== undefined ? Number(rRow.delivery_fee) : (designObj.deliveryFee ?? localMatch?.deliveryFee ?? 1000),
@@ -490,6 +497,8 @@ export async function registerRestaurant(data: {
     }
   }
 
+  const cleanEmail = data.email?.trim().toLowerCase() || '';
+
   // 2. Insert into Supabase restaurants table
   if (supabase) {
     try {
@@ -498,8 +507,8 @@ export async function registerRestaurant(data: {
         {
           id: newId,
           owner_id: ownerId,
-          email: data.email?.trim() || undefined,
-          owner_email: data.email?.trim() || undefined,
+          email: cleanEmail || undefined,
+          owner_email: cleanEmail || undefined,
           phone: data.phone?.trim() || undefined,
           name: data.name.trim(),
           slug: cleanSlug,
@@ -510,7 +519,7 @@ export async function registerRestaurant(data: {
           table_limit: initialTableLimit,
           service_mode: initialServiceMode,
           subscription_expires_at: defaultExpiresAt,
-          design: { plan: initialPlan, serviceMode: initialServiceMode, subscriptionExpiresAt: defaultExpiresAt },
+          design: { plan: initialPlan, serviceMode: initialServiceMode, subscriptionExpiresAt: defaultExpiresAt, ownerEmail: cleanEmail },
         }
       ]);
 
@@ -528,7 +537,7 @@ export async function registerRestaurant(data: {
             logo: data.logo || '🍽️',
             currency: data.currency || '₦',
             phone: data.phone?.trim() || undefined,
-            design: { plan: initialPlan, serviceMode: initialServiceMode, subscriptionExpiresAt: defaultExpiresAt },
+            design: { plan: initialPlan, serviceMode: initialServiceMode, subscriptionExpiresAt: defaultExpiresAt, ownerEmail: cleanEmail },
           }
         ]);
         insErr = retry.error;
@@ -549,6 +558,8 @@ export async function registerRestaurant(data: {
   // 3. Build local model (NO mock dishes)
   const newRestaurant = mapDbRowToRestaurant({
     id: newId,
+    email: cleanEmail,
+    owner_email: cleanEmail,
     name: data.name.trim(),
     slug: cleanSlug,
     tagline: data.tagline?.trim() || 'Kitchen & Bar',
@@ -629,13 +640,13 @@ export async function loginRestaurantOwner(
       let rRow: any = null;
 
       if (isEmail) {
-        // Build OR conditions: by owner_id (if auth succeeded), or email, or owner_email
-        let orConditions = `email.eq.${cleanQuery},owner_email.eq.${cleanQuery}`;
+        // Build case-insensitive OR conditions: by owner_id (if auth succeeded), or email, or owner_email
+        let orConditions = `email.ilike.${cleanQuery},owner_email.ilike.${cleanQuery}`;
         if (authUserId) {
           orConditions = `owner_id.eq.${authUserId},` + orConditions;
         }
 
-        const { data } = await supabase
+        const { data, error: orErr } = await supabase
           .from('restaurants')
           .select('*')
           .or(orConditions)
@@ -644,6 +655,54 @@ export async function loginRestaurantOwner(
           .maybeSingle();
 
         rRow = data;
+
+        // If combined .or() failed (e.g. a column like owner_email doesn't exist in this DB) or returned null,
+        // try each lookup individually so email login never breaks on partial schemas.
+        if (!rRow || orErr) {
+          if (authUserId) {
+            const { data: byOwner } = await supabase
+              .from('restaurants')
+              .select('*')
+              .eq('owner_id', authUserId)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (byOwner) rRow = byOwner;
+          }
+
+          if (!rRow) {
+            const { data: byEmail } = await supabase
+              .from('restaurants')
+              .select('*')
+              .ilike('email', cleanQuery)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (byEmail) rRow = byEmail;
+          }
+
+          if (!rRow) {
+            const { data: byOwnerEmail } = await supabase
+              .from('restaurants')
+              .select('*')
+              .ilike('owner_email', cleanQuery)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (byOwnerEmail) rRow = byOwnerEmail;
+          }
+
+          if (!rRow) {
+            const { data: byDesignEmail } = await supabase
+              .from('restaurants')
+              .select('*')
+              .filter('design->>ownerEmail', 'ilike', cleanQuery)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (byDesignEmail) rRow = byDesignEmail;
+          }
+        }
 
         // Fallback: match by slug from email domain (e.g. admin@orion-kitchen.com -> orion-kitchen)
         if (!rRow) {
