@@ -57,9 +57,17 @@ export function extractSocialHandle(raw: string | undefined | null, platform: So
 }
 
 /**
+ * Returns true on mobile devices where same-tab navigation triggers OS Universal/App Links.
+ */
+export function isMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+/**
  * Attempts to open the native Instagram or TikTok app on mobile devices if installed,
  * falling back cleanly to the HTTPS profile URL when not installed or on desktop.
- * Returns true if mobile app handoff was initiated (caller should preventDefault).
+ * Returns true if custom deep-link handoff was initiated (caller should preventDefault).
  */
 export function openSocialInAppOrWeb(
   rawUrl: string | undefined | null,
@@ -79,28 +87,26 @@ export function openSocialInAppOrWeb(
 
   const handle = extractSocialHandle(webUrl, platform);
   if (!handle || handle.includes('/')) {
-    // Specific post/reel/video link: direct navigation lets OS Universal/App Links handle it
-    window.location.href = webUrl;
-    return true;
+    return false; // Let same-tab <a> navigation trigger OS Universal/App Links
   }
 
   if (platform === 'instagram') {
     if (isAndroid) {
-      window.location.href = `intent://user?username=${encodeURIComponent(handle)}#Intent;package=com.instagram.android;scheme=instagram;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
+      window.location.href = `intent://www.instagram.com/_u/${encodeURIComponent(handle)}/#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
       return true;
     }
 
     // iOS: try instagram:// deep link and fall back to webUrl if app isn't installed
     let cancelled = false;
+    const cleanup = () => {
+      document.removeEventListener('visibilitychange', cancelFallback);
+      window.removeEventListener('pagehide', cancelFallback);
+    };
     const cancelFallback = () => {
       if (document.hidden) {
         cancelled = true;
         cleanup();
       }
-    };
-    const cleanup = () => {
-      document.removeEventListener('visibilitychange', cancelFallback);
-      window.removeEventListener('pagehide', cancelFallback);
     };
     document.addEventListener('visibilitychange', cancelFallback);
     window.addEventListener('pagehide', cancelFallback);
@@ -115,15 +121,9 @@ export function openSocialInAppOrWeb(
     return true;
   }
 
-  // TikTok
-  if (isAndroid) {
-    window.location.href = `intent://www.tiktok.com/@${encodeURIComponent(handle)}#Intent;package=com.zhiliaoapp.musically;scheme=https;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
-    return true;
-  }
-
-  // iOS Universal Link: same-tab navigation triggers TikTok app if installed
-  window.location.href = webUrl;
-  return true;
+  // TikTok: let same-tab <a> navigation to https://www.tiktok.com/@handle trigger
+  // iOS Universal Links / Android App Links (works across all TikTok package variants: musically, trill, lite)
+  return false;
 }
 
 /**

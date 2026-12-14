@@ -2641,9 +2641,13 @@ export const RestaurantDashboard: React.FC = () => {
                     <input
                       type="text"
                       placeholder="yourrestaurant"
-                      value={extractSocialHandle(activeRestaurant.instagramUrl, 'instagram')}
-                      onChange={(e) => {
-                        updateRestaurantMeta({ instagramUrl: normalizeSocialUrl(e.target.value, 'instagram') });
+                      defaultValue={extractSocialHandle(activeRestaurant.instagramUrl, 'instagram')}
+                      key={`ig-${activeRestaurant.id}-${activeRestaurant.instagramUrl || ''}`}
+                      onBlur={(e) => {
+                        const normalized = normalizeSocialUrl(e.target.value, 'instagram');
+                        if (normalized !== (activeRestaurant.instagramUrl || '')) {
+                          updateRestaurantMeta({ instagramUrl: normalized });
+                        }
                       }}
                       className="w-full bg-transparent text-neutral-900 font-bold focus:outline-none ml-1 text-xs"
                     />
@@ -2657,9 +2661,13 @@ export const RestaurantDashboard: React.FC = () => {
                     <input
                       type="text"
                       placeholder="yourrestaurant"
-                      value={extractSocialHandle(activeRestaurant.tiktokUrl, 'tiktok')}
-                      onChange={(e) => {
-                        updateRestaurantMeta({ tiktokUrl: normalizeSocialUrl(e.target.value, 'tiktok') });
+                      defaultValue={extractSocialHandle(activeRestaurant.tiktokUrl, 'tiktok')}
+                      key={`tt-${activeRestaurant.id}-${activeRestaurant.tiktokUrl || ''}`}
+                      onBlur={(e) => {
+                        const normalized = normalizeSocialUrl(e.target.value, 'tiktok');
+                        if (normalized !== (activeRestaurant.tiktokUrl || '')) {
+                          updateRestaurantMeta({ tiktokUrl: normalized });
+                        }
                       }}
                       className="w-full bg-transparent text-neutral-900 font-bold focus:outline-none ml-1 text-xs"
                     />

@@ -4,7 +4,7 @@ import { FlipPageRenderer } from './FlipPageRenderer';
 import { DishModifierModal } from '../DishModifierModal';
 import { FoodItem, SelectedModifier } from '../../types';
 import { playPageTurnSound } from '../../utils/audio';
-import { normalizeSocialUrl, extractSocialHandle, openSocialInAppOrWeb, normalizeGoogleReviewUrl } from '../../utils/socialLinks';
+import { normalizeSocialUrl, extractSocialHandle, openSocialInAppOrWeb, normalizeGoogleReviewUrl, isMobileDevice } from '../../utils/socialLinks';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -608,8 +608,8 @@ export const FlipbookViewer: React.FC = () => {
                 return (
                   <a
                     href={cleanIg}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    target={isMobileDevice() ? undefined : '_blank'}
+                    rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
                     onClick={(e) => {
                       if (openSocialInAppOrWeb(cleanIg, 'instagram')) {
                         e.preventDefault();
@@ -646,8 +646,8 @@ export const FlipbookViewer: React.FC = () => {
                 return (
                   <a
                     href={cleanTt}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    target={isMobileDevice() ? undefined : '_blank'}
+                    rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
                     onClick={(e) => {
                       if (openSocialInAppOrWeb(cleanTt, 'tiktok')) {
                         e.preventDefault();
