@@ -1,46 +1,57 @@
 export type SocialPlatform = 'instagram' | 'tiktok';
 
 /**
- * Normalizes a handle, partial domain, or full URL into a valid HTTPS profile URL.
- * Returns an empty string when input is blank.
+ * Normalizes a handle, partial domain, or full/corrupted URL into a valid HTTPS profile URL.
+ * Also self-heals double-prefixed URLs (e.g. https://instagram.com/instagram.com/user)
+ * and stray @ signs on Instagram URLs.
  */
 export function normalizeSocialUrl(raw: string | undefined | null, platform: SocialPlatform): string {
-  const trimmed = (raw || '').trim();
-  if (!trimmed) return '';
-
-  if (/^https?:\/\//i.test(trimmed)) {
-    return trimmed;
-  }
+  let val = (raw || '').trim();
+  if (!val) return '';
 
   if (platform === 'instagram') {
-    if (/^(www\.)?instagram\.com\//i.test(trimmed)) {
-      return `https://${trimmed.replace(/^www\./i, '')}`;
+    // Preserve explicit post/reel/share links if valid
+    if (/^https?:\/\/(www\.)?instagram\.com\/(p|reel|reels|stories)\//i.test(val)) {
+      return val;
     }
-    const handle = trimmed.replace(/^[@/]+/, '').replace(/\/+$/, '');
-    return handle ? `https://instagram.com/${handle}` : '';
+    // Strip protocol and repeated instagram.com/ prefixes + leading @
+    val = val.replace(/^https?:\/\//i, '');
+    while (/^(www\.)?(instagram\.com|instagr\.am)\//i.test(val)) {
+      val = val.replace(/^(www\.)?(instagram\.com|instagr\.am)\//i, '');
+    }
+    const handle = val.split(/[?#]/)[0].replace(/^[@/]+/, '').replace(/\/+$/, '');
+    return handle ? `https://www.instagram.com/${handle}/` : '';
   }
 
-  if (/^(www\.)?tiktok\.com\//i.test(trimmed)) {
-    return `https://${trimmed.replace(/^www\./i, '')}`;
+  // TikTok: preserve short vm.tiktok.com or specific video links
+  if (/^https?:\/\/(vm|vt)\.tiktok\.com\//i.test(val) || /^https?:\/\/(www\.)?tiktok\.com\/@[^/]+\/video\//i.test(val)) {
+    return val;
   }
-  const handle = trimmed.replace(/^[@/]+/, '').replace(/\/+$/, '');
-  return handle ? `https://tiktok.com/@${handle}` : '';
+  val = val.replace(/^https?:\/\//i, '');
+  while (/^(www\.)?tiktok\.com\//i.test(val)) {
+    val = val.replace(/^(www\.)?tiktok\.com\//i, '');
+  }
+  const handle = val.split(/[?#]/)[0].replace(/^[@/]+/, '').replace(/\/+$/, '');
+  return handle ? `https://www.tiktok.com/@${handle}` : '';
 }
 
 /**
  * Extracts the clean username/handle from a stored URL or handle for editing inputs.
  */
 export function extractSocialHandle(raw: string | undefined | null, platform: SocialPlatform): string {
-  const trimmed = (raw || '').trim();
-  if (!trimmed) return '';
+  let val = (raw || '').trim();
+  if (!val) return '';
 
+  val = val.replace(/^https?:\/\//i, '');
   if (platform === 'instagram') {
-    return trimmed
-      .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '')
-      .replace(/^[@/]+/, '');
+    while (/^(www\.)?(instagram\.com|instagr\.am)\//i.test(val)) {
+      val = val.replace(/^(www\.)?(instagram\.com|instagr\.am)\//i, '');
+    }
+    return val.split(/[?#]/)[0].replace(/^[@/]+/, '').replace(/\/+$/, '');
   }
 
-  return trimmed
-    .replace(/^(https?:\/\/)?(www\.)?tiktok\.com\/@?/i, '')
-    .replace(/^[@/]+/, '');
+  while (/^(www\.)?tiktok\.com\//i.test(val)) {
+    val = val.replace(/^(www\.)?tiktok\.com\//i, '');
+  }
+  return val.split(/[?#]/)[0].replace(/^[@/]+/, '').replace(/\/+$/, '');
 }

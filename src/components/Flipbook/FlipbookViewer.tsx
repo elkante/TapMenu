@@ -4,7 +4,7 @@ import { FlipPageRenderer } from './FlipPageRenderer';
 import { DishModifierModal } from '../DishModifierModal';
 import { FoodItem, SelectedModifier } from '../../types';
 import { playPageTurnSound } from '../../utils/audio';
-import { normalizeSocialUrl } from '../../utils/socialLinks';
+import { normalizeSocialUrl, extractSocialHandle } from '../../utils/socialLinks';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -570,6 +570,7 @@ export const FlipbookViewer: React.FC = () => {
               {instagramUrl && (() => {
                 const cleanIg = normalizeSocialUrl(instagramUrl, 'instagram');
                 if (!cleanIg) return null;
+                const igHandle = extractSocialHandle(cleanIg, 'instagram');
 
                 return (
                   <a
@@ -587,7 +588,7 @@ export const FlipbookViewer: React.FC = () => {
                           Review on Instagram
                         </div>
                         <div className="text-[10px] text-neutral-400">
-                          Tag us in food stories & reels
+                          {igHandle ? `@${igHandle} · Tag us in stories & reels` : 'Tag us in food stories & reels'}
                         </div>
                       </div>
                     </div>
@@ -602,6 +603,7 @@ export const FlipbookViewer: React.FC = () => {
               {tiktokUrl && (() => {
                 const cleanTt = normalizeSocialUrl(tiktokUrl, 'tiktok');
                 if (!cleanTt) return null;
+                const ttHandle = extractSocialHandle(cleanTt, 'tiktok');
 
                 return (
                   <a
@@ -619,7 +621,7 @@ export const FlipbookViewer: React.FC = () => {
                           Review on TikTok
                         </div>
                         <div className="text-[10px] text-neutral-400">
-                          Tag us in food review videos
+                          {ttHandle ? `@${ttHandle} · Tag us in review videos` : 'Tag us in food review videos'}
                         </div>
                       </div>
                     </div>
