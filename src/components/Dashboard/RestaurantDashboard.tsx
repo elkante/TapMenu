@@ -4,7 +4,7 @@ import { sanitizeRestaurantLogo } from '../../utils/logoSanitizer';
 import { setActiveSession, getStoredRestaurants, saveStoredRestaurants, fileToDataUrl, saveDishToSupabase, deleteDishFromSupabase, saveShiftToSupabase, syncAllDishesToSupabase, updateRestaurantPlanInSupabase, syncRestaurantMetaToSupabase } from '../../utils/supabase';
 import { generateQrDataUrl, generateHighResQrDataUrl } from '../../utils/nfc';
 import { getAbsoluteTableUrl, getAbsoluteVendorUrl, getAbsoluteBaseUrl } from '../../utils/canonicalUrl';
-import { getStoredPlans, getStoredVendorPlans, PlanTier, BillingCycle, getPlanPriceForCycle, getBillingCycleMonths } from '../../utils/pricingConfig';
+import { getStoredPlans, getStoredVendorPlans, PlanTier, BillingCycle, getPlanPriceForCycle, getBillingCycleMonths, getMaxDishesForPlan } from '../../utils/pricingConfig';
 import { 
   ChefHat, 
   Utensils, 
@@ -742,7 +742,7 @@ export const RestaurantDashboard: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await fileToDataUrl(file);
+      const dataUrl = await fileToDataUrl(file, 720, 0.68);
       setNewItemImage(dataUrl);
       showNotification('Dish photo attached!');
     } catch {
@@ -840,7 +840,7 @@ export const RestaurantDashboard: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await fileToDataUrl(file);
+      const dataUrl = await fileToDataUrl(file, 720, 0.68);
       const dishCat = dish.pageTitle || activeRestaurant.pages.find(p => p.id === dish.pageId)?.title || 'Main Menu';
       updateFoodItem(dish.pageId, dish.id, { imageUrl: dataUrl }, dishCat);
       saveDishToSupabase(activeRestaurant.id, {
@@ -853,7 +853,14 @@ export const RestaurantDashboard: React.FC = () => {
     }
   };
 
+  const dishLimit = getMaxDishesForPlan(activeRestaurant.plan, isVendor);
+
   const handleOpenAddDish = () => {
+    if (dishLimit !== null && allDishes.length >= dishLimit) {
+      showNotification(`Menu limit reached (${allDishes.length}/${dishLimit} dishes). Upgrade your plan to add more!`);
+      triggerTabChange('plan');
+      return;
+    }
     setEditingDish(null);
     setNewItemName('');
     setNewItemPrice(3000);
@@ -936,6 +943,10 @@ export const RestaurantDashboard: React.FC = () => {
       }, chosenCat);
       showNotification(`Updated "${dishPayload.name}"!`);
     } else {
+      if (dishLimit !== null && allDishes.length >= dishLimit) {
+        showNotification(`Menu limit reached (${allDishes.length}/${dishLimit} dishes). Upgrade your plan to add more!`);
+        return;
+      }
       // Add new dish
       const newDishId = `it-${Date.now()}`;
       if (targetPageId) {
@@ -1905,7 +1916,7 @@ export const RestaurantDashboard: React.FC = () => {
                   className="flex items-center gap-1.5 px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-bold transition-colors shadow-xs cursor-pointer"
                 >
                   <Plus className="w-4 h-4 text-amber-400" />
-                  <span>Add Dish</span>
+                  <span>Add Dish{dishLimit !== null ? ` (${allDishes.length}/${dishLimit})` : ''}</span>
                 </button>
               </div>
             </div>

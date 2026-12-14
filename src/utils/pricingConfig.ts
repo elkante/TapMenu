@@ -9,6 +9,7 @@ export interface PlanTier {
   sixMonthsPrice: number; // 6 months in NGN (slight discount, no extra hardware perks)
   annualPrice: number;  // in NGN (2 months free + hardware smart cards / stands)
   maxTables: number | null; // null = unlimited
+  maxDishes?: number | null; // null/undefined = unlimited
   tagline: string;
   features: string[];
   sixMonthsIncentive?: string;
@@ -25,10 +26,12 @@ export const DEFAULT_VENDOR_PLANS: PlanTier[] = [
     sixMonthsPrice: 22500, // save 1,500 (6.25% off)
     annualPrice: 40000,
     maxTables: null,
+    maxDishes: 50,
     tagline: 'Ideal for retail pop-ups, food stalls, bakeries & event vendors',
     sixMonthsIncentive: 'Save ₦1,500 (Small 6% discount · Standard features, no extra perks)',
     annualIncentive: 'Save ₦8,000 (2 Mos Free) + Priority WhatsApp & Email Support',
     features: [
+      'Up to 50 Menu Item Uploads',
       'Single Counter / Pop-Up Stand Menu',
       'Realistic 3D Flipbook Digital Showcase',
       'Custom Vendor URL Slug & QR Stand Code',
@@ -48,10 +51,12 @@ export const DEFAULT_VENDOR_PLANS: PlanTier[] = [
     sixMonthsPrice: 42000, // save 3,000 (6.7% off)
     annualPrice: 75000,
     maxTables: null,
+    maxDishes: 100,
     tagline: 'For high-volume vendors, multi-stall setups & busy retail markets',
     sixMonthsIncentive: 'Save ₦3,000 (Small 7% discount · Standard features, no extra perks)',
     annualIncentive: 'Save ₦15,000 (2 Mos Free) + Priority Phone & Dedicated Account Manager',
     features: [
+      'Up to 100 Menu Item Uploads',
       'Everything in Vendor Monthly',
       'Multi-Stall / Multi-Location Booth Sync',
       'Salesperson & Server NFC Card Attribution Ready',
@@ -74,11 +79,13 @@ export const DEFAULT_PLANS: PlanTier[] = [
     sixMonthsPrice: 45000, // save 3,000 (6.25% off)
     annualPrice: 80000,
     maxTables: 10,
+    maxDishes: 50,
     tagline: 'Ideal for small cafes, juice bars & neighborhood bistros',
     sixMonthsIncentive: 'Save ₦3,000 (Small 6% discount · Standard features, no extra perks)',
     annualIncentive: 'Save ₦16,000 (2 Mos Free) + 2 Free Smart Cards (₦14,000 value)',
     features: [
       'Up to 10 Dining Tables',
+      'Up to 50 Menu Item Uploads',
       'Realistic 3D Flipbook Digital Menu',
       'Custom Restaurant URL Slug',
       'Table QR Stand Codes Generator',
@@ -258,4 +265,22 @@ export function findPlanTier(planId: string, isVendor?: boolean): PlanTier | und
   // Check alternate list if not found
   const alt = !isVendor ? getStoredVendorPlans() : getStoredPlans();
   return alt.find(p => p.id === normId) || list[0];
+}
+
+/**
+ * Returns the maximum number of menu items allowed for a plan, or null if unlimited.
+ * - Basic (₦8,000 restaurant): 50
+ * - Vendor / Vendor Monthly (₦4,000): 50
+ * - Vendor Pro (₦7,500): 100
+ */
+export function getMaxDishesForPlan(planId?: string, isVendor?: boolean): number | null {
+  const norm = (planId || '').toLowerCase().trim();
+  if (norm === 'vendor-pro') return 100;
+  if (norm === 'vendor' || norm === 'vendor-monthly') return 50;
+  if (norm === 'basic') return 50;
+  if (norm === 'standard' || norm === 'premium' || norm === 'enterprise') return null;
+
+  const tier = findPlanTier(norm, isVendor);
+  if (tier && tier.maxDishes !== undefined) return tier.maxDishes;
+  return isVendor ? 50 : null;
 }

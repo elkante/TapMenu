@@ -18,6 +18,7 @@ import { INITIAL_RESTAURANTS, TEMPLATE_PRESETS, createDefaultRestaurantTenant } 
 import { playKitchenChime } from '../utils/audio';
 import { notifyKitchenNewTicket, setAppBadgeCount } from '../utils/pwaNotifications';
 import { sanitizeRestaurantLogo } from '../utils/logoSanitizer';
+import { getMaxDishesForPlan } from '../utils/pricingConfig';
 import { 
   syncOrderToSupabase, 
   syncWaiterCallToSupabase, 
@@ -832,13 +833,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     initialFetch();
 
-    // 5. Lightweight KDS / Kitchen heartbeat: checks every 3.5s for fresh incoming orders
-    // Guarantees instant chime & delivery even when mobile browser websockets drop or sleep
+    // 5. Lightweight KDS / Kitchen fallback heartbeat: checks every 15s (only when tab is visible)
+    // Realtime delivers instant orders; this only catches dropped mobile websockets without burning egress
     let heartbeatTimer: any = null;
     const isStaffKds = !isCustomerRoute || (currentView as string) === 'orders' || (currentView as string) === 'dashboard';
     if (isStaffKds) {
       heartbeatTimer = setInterval(async () => {
-        if (!isMounted) return;
+        if (!isMounted || (typeof document !== 'undefined' && document.hidden)) return;
         try {
           const queryId = targetRestId || targetSlug;
           const freshOrders = await fetchOrdersFromSupabase(queryId, targetSlug);
@@ -861,7 +862,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             });
           }
         } catch {}
-      }, 3500);
+      }, 15000);
     }
 
     return () => {
@@ -1114,6 +1115,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     const targetRest = restaurants.find(r => r.id === activeRestaurantId) || activeRestaurant;
+    const isMovingExisting = customId ? targetRest.pages.some(p => p.items.some(i => i.id === customId)) : false;
+    const isVendorAcc = targetRest.serviceMode === 'counter_only' || (targetRest.plan || '').toLowerCase().includes('vendor');
+    const dishLimit = getMaxDishesForPlan(targetRest.plan, isVendorAcc);
+    const currentDishCount = targetRest.pages.reduce((sum, p) => sum + p.items.length, 0);
+    if (!isMovingExisting && dishLimit !== null && currentDishCount >= dishLimit) {
+      showNotification(`Menu limit reached (${currentDishCount}/${dishLimit} dishes on your current plan). Upgrade to add more!`);
+      return newItem;
+    }
+
     const targetPage = targetRest.pages.find(p => p.id === pageId);
     const resolvedCatTitle = (categoryName || targetPage?.title || 'Main Menu').trim();
 
