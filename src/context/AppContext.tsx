@@ -187,7 +187,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [currentView, setCurrentView] = useState<AppViewMode>('flipbook');
-  const vendorDefaultViewAppliedRef = useRef<string | null>(null);
   const [currentTable, setCurrentTable] = useState<string | null>(null);
   const [isNfcSource, setIsNfcSource] = useState<boolean>(false);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -421,19 +420,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       logo: sanitizeRestaurantLogo(chosen.logo, '🍽️')
     };
   }, [restaurants, activeRestaurantId, isCustomerRoute, requestedSlug, ownerSession]);
-
-  // Default customer view for Vendor / Counter Mode accounts to Quick Menu so all dishes are immediately visible on QR scan
-  useEffect(() => {
-    if (!isCustomerRoute || !activeRestaurant?.id) return;
-    const isCounterVendor =
-      activeRestaurant.serviceMode === 'counter_only' ||
-      (activeRestaurant.design as any)?.serviceMode === 'counter_only' ||
-      (activeRestaurant.plan || '').toLowerCase().includes('vendor');
-    if (isCounterVendor && vendorDefaultViewAppliedRef.current !== activeRestaurant.id) {
-      vendorDefaultViewAppliedRef.current = activeRestaurant.id;
-      setCurrentView('quick_menu');
-    }
-  }, [isCustomerRoute, activeRestaurant?.id, activeRestaurant?.serviceMode, activeRestaurant?.plan]);
 
   // Real-time synchronization: Supabase Realtime + Multi-tab BroadcastChannel + Local Storage + Polling fallback
   useEffect(() => {

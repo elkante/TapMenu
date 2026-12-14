@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { playKitchenChime } from '../../utils/audio';
 import { getNetworkVerifiedDate, formatNetworkTime, formatNetworkDate } from '../../utils/networkTime';
+import { extractSocialHandle, normalizeSocialUrl } from '../../utils/socialLinks';
 
 interface Props {
   onSwitchToManager: () => void;
@@ -314,12 +315,8 @@ export const KitchenDisplay: React.FC<Props> = ({
 
   const handleSaveReviewLinks = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanIg = igInput.trim() 
-      ? (igInput.startsWith('http') ? igInput.trim() : `https://instagram.com/${igInput.trim().replace(/^@/, '')}`)
-      : '';
-    const cleanTt = ttInput.trim()
-      ? (ttInput.startsWith('http') ? ttInput.trim() : `https://tiktok.com/@${ttInput.trim().replace(/^@/, '')}`)
-      : '';
+    const cleanIg = normalizeSocialUrl(igInput, 'instagram');
+    const cleanTt = normalizeSocialUrl(ttInput, 'tiktok');
     
     updateRestaurantMeta({
       instagramUrl: cleanIg,
@@ -428,8 +425,8 @@ export const KitchenDisplay: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => {
-              setIgInput((activeRestaurant?.instagramUrl || '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, ''));
-              setTtInput((activeRestaurant?.tiktokUrl || '').replace(/^https?:\/\/(www\.)?tiktok\.com\/@?/i, '').replace(/^@/, ''));
+              setIgInput(extractSocialHandle(activeRestaurant?.instagramUrl, 'instagram'));
+              setTtInput(extractSocialHandle(activeRestaurant?.tiktokUrl, 'tiktok'));
               setIsReviewModalOpen(true);
             }}
             className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-neutral-800 hover:bg-neutral-750 text-amber-300 border border-neutral-700/80 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-xs"

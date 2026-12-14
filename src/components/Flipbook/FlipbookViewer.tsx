@@ -4,6 +4,7 @@ import { FlipPageRenderer } from './FlipPageRenderer';
 import { DishModifierModal } from '../DishModifierModal';
 import { FoodItem, SelectedModifier } from '../../types';
 import { playPageTurnSound } from '../../utils/audio';
+import { normalizeSocialUrl } from '../../utils/socialLinks';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -567,7 +568,8 @@ export const FlipbookViewer: React.FC = () => {
             <div className="space-y-2.5 pt-1">
               {/* Instagram */}
               {instagramUrl && (() => {
-                const cleanIg = instagramUrl.startsWith('http') ? instagramUrl : `https://${instagramUrl}`;
+                const cleanIg = normalizeSocialUrl(instagramUrl, 'instagram');
+                if (!cleanIg) return null;
 
                 return (
                   <a
@@ -598,7 +600,8 @@ export const FlipbookViewer: React.FC = () => {
 
               {/* TikTok */}
               {tiktokUrl && (() => {
-                const cleanTt = tiktokUrl.startsWith('http') ? tiktokUrl : `https://${tiktokUrl}`;
+                const cleanTt = normalizeSocialUrl(tiktokUrl, 'tiktok');
+                if (!cleanTt) return null;
 
                 return (
                   <a

@@ -47,6 +47,7 @@ import { getDishFallbackImage } from '../Flipbook/FlipPageRenderer';
 import { NotchedBottomBar } from '../Navigation/NotchedBottomBar';
 import { playKitchenChime } from '../../utils/audio';
 import { compressImageToDataUrl } from '../../utils/supabase';
+import { extractSocialHandle, normalizeSocialUrl } from '../../utils/socialLinks';
 import { KitchenInventoryView } from './KitchenInventoryView';
 import { KitchenExpenseView } from './KitchenExpenseView';
 import { KitchenArchiveView } from './KitchenArchiveView';
@@ -2619,10 +2620,9 @@ export const RestaurantDashboard: React.FC = () => {
                     <input
                       type="text"
                       placeholder="yourrestaurant"
-                      value={(activeRestaurant.instagramUrl || '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '')}
+                      value={extractSocialHandle(activeRestaurant.instagramUrl, 'instagram')}
                       onChange={(e) => {
-                        const raw = e.target.value.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '');
-                        updateRestaurantMeta({ instagramUrl: raw ? `https://instagram.com/${raw}` : '' });
+                        updateRestaurantMeta({ instagramUrl: normalizeSocialUrl(e.target.value, 'instagram') });
                       }}
                       className="w-full bg-transparent text-neutral-900 font-bold focus:outline-none ml-1 text-xs"
                     />
@@ -2636,10 +2636,9 @@ export const RestaurantDashboard: React.FC = () => {
                     <input
                       type="text"
                       placeholder="yourrestaurant"
-                      value={(activeRestaurant.tiktokUrl || '').replace(/^https?:\/\/(www\.)?tiktok\.com\/@?/i, '').replace(/^@/, '')}
+                      value={extractSocialHandle(activeRestaurant.tiktokUrl, 'tiktok')}
                       onChange={(e) => {
-                        const raw = e.target.value.trim().replace(/^https?:\/\/(www\.)?tiktok\.com\/@?/i, '').replace(/^@/, '');
-                        updateRestaurantMeta({ tiktokUrl: raw ? `https://tiktok.com/@${raw}` : '' });
+                        updateRestaurantMeta({ tiktokUrl: normalizeSocialUrl(e.target.value, 'tiktok') });
                       }}
                       className="w-full bg-transparent text-neutral-900 font-bold focus:outline-none ml-1 text-xs"
                     />
